@@ -69,7 +69,6 @@ struct Entity {
     byte scrollTracking;
     // was 3 on S1 release, but bumped up to 5 for S2
     byte floorSensors[RETRO_REV00 ? 3 : 5];
-    char stringValue[16][256];
 };
 
 struct NativeEntityBase {

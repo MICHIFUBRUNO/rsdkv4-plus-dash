@@ -137,7 +137,6 @@ void SaveSelect_Main(void *objPtr)
                 else {
                     if (keyPress[0].up) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->selectedButton--;
                         if (self->deleteEnabled && self->selectedButton < SAVESELECT_BUTTON_NOSAVE) {
                             self->selectedButton = SAVESELECT_BUTTON_COUNT;
@@ -148,7 +147,6 @@ void SaveSelect_Main(void *objPtr)
                     }
                     else if (keyPress[0].down) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->selectedButton++;
                         if (self->deleteEnabled && self->selectedButton > SAVESELECT_BUTTON_COUNT) {
                             self->selectedButton = SAVESELECT_BUTTON_NOSAVE;
@@ -186,7 +184,6 @@ void SaveSelect_Main(void *objPtr)
                             if (self->state == SAVESELECT_STATE_MAIN_DELETING) {
                                 if (self->selectedButton > SAVESELECT_BUTTON_NOSAVE && saveGame->files[self->selectedButton - 1].stageID > 0) {
                                     PlaySfxByName("Menu Select", false);
-                                    PlaySfxByName("Select", false);
                                     self->state                                    = SAVESELECT_STATE_DELSETUP;
                                     self->saveButtons[self->selectedButton]->b     = 0xFF;
                                     self->saveButtons[self->selectedButton]->state = SUBMENUBUTTON_STATE_SAVEBUTTON_UNSELECTED;
@@ -194,7 +191,6 @@ void SaveSelect_Main(void *objPtr)
                             }
                             else {
                                 PlaySfxByName("Menu Select", false);
-                                PlaySfxByName("Select", false);
                                 self->saveButtons[self->selectedButton]->state = SUBMENUBUTTON_STATE_FLASHING2;
                                 if (self->selectedButton > SAVESELECT_BUTTON_NOSAVE && saveGame->files[self->selectedButton - 1].stageID > 0) {
                                     StopMusic(true);
@@ -239,7 +235,6 @@ void SaveSelect_Main(void *objPtr)
                         if (self->state == SAVESELECT_STATE_MAIN_DELETING) {
                             if (self->selectedButton > SAVESELECT_BUTTON_NOSAVE && saveGame->files[self->selectedButton - 1].stageID > 0) {
                                 PlaySfxByName("Menu Select", false);
-                                PlaySfxByName("Select", false);
                                 self->state                                    = SAVESELECT_STATE_DELSETUP;
                                 self->saveButtons[self->selectedButton]->b     = 0xFF;
                                 self->saveButtons[self->selectedButton]->state = SUBMENUBUTTON_STATE_SAVEBUTTON_UNSELECTED;
@@ -247,7 +242,6 @@ void SaveSelect_Main(void *objPtr)
                         }
                         else {
                             PlaySfxByName("Menu Select", false);
-                            PlaySfxByName("Select", false);
                             self->saveButtons[self->selectedButton]->state = SUBMENUBUTTON_STATE_FLASHING2;
                             if (self->selectedButton > SAVESELECT_BUTTON_NOSAVE && saveGame->files[self->selectedButton - 1].stageID > 0) {
                                 StopMusic(true);

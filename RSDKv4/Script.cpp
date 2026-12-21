@@ -5,7 +5,8 @@
 #include <cmath>
 #include <SDL.h>
 #include <ctime>
-
+#include <fstream>
+#include <filesystem>
 extern float networkPing;
 extern bool useDiscordRPC;
 unsigned int playtimeDays = 0;
@@ -518,25 +519,7 @@ const char variableNames[][0x20] = {
     "engine.usernameLength",
 
     // DLC checking
-    "game.DLCOverride",
-    
-    // Object string values
-    "object.string0",
-    "object.string1",
-    "object.string2",
-    "object.string3",
-    "object.string4",
-    "object.string5",
-    "object.string6",
-    "object.string7",
-    "object.string8",
-    "object.string9",
-    "object.string10",
-    "object.string11",
-    "object.string12",
-    "object.string13",
-    "object.string14",
-    "object.string15",
+    "game.DLCOverride"
 };
 #endif
 
@@ -813,14 +796,13 @@ const FunctionInfo functions[] = {
     FunctionInfo("DrawNumbersFX", 8),
     FunctionInfo("DrawActNameFX", 8),
     FunctionInfo("DrawMenuFX", 4),
-    FunctionInfo("DrawRectInk", 9),         // same as DrawRect, but adds support for ink effcts after alpha
-    FunctionInfo("SetClassicFade", 4),      // alias of SetClassicFadeOut
+    FunctionInfo("SetClassicFade", 4), // alias of SetClassicFadeOut
     FunctionInfo("SetClassicFadeOut", 4),
     FunctionInfo("SetClassicFadeIn", 4),
-    FunctionInfo("ClassicTint", 8),         // alias of DrawClassicFadeOut
+    FunctionInfo("ClassicTint", 8),    // alias of DrawClassicFadeOut
     FunctionInfo("DrawClassicFadeOut", 8),
     FunctionInfo("DrawClassicFadeIn", 8),
-    FunctionInfo("SetTintTable", 7),        // one more parameter than v2 for the palette bank ID
+    FunctionInfo("SetTintTable", 7), // one more parameter than v2 for the palette bank ID
 
     // Video
     FunctionInfo("LoadVideo", 2),
@@ -845,8 +827,13 @@ const FunctionInfo functions[] = {
     FunctionInfo("CalculateFromTimeValue", 4),      // Time value, stored minutes, stored seconds, stored milliseconds
     FunctionInfo("CalculatePercentage", 2),         // Progress value, total value
 
-    // Misc
-    FunctionInfo("TakeScreenshot", 0),
+    // Max The Rabbit!!!
+    FunctionInfo("SetWindowName", 1),
+    FunctionInfo("SetCameraPos", 2),
+    FunctionInfo("CreateTxtFile", 1),
+    FunctionInfo("AddToTxtFile", 2),
+    FunctionInfo("CopyTxtFile", 2),
+    FunctionInfo("DelteTxtFile", 1),
 };
 
 #if RETRO_USE_COMPILER
@@ -861,10 +848,10 @@ ScriptVariableInfo scriptValueList[SCRIPT_VAR_COUNT] = {
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_ROTATE", "2"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_HSCALE", "4"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_VSCALE", "8"),
-    ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_SCALE", "13"), // scale applies hscale, vscale AND flip (but only horizontally? TODO perhaps?
-    ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_ROTOZOOM", "15"), // rotozoom applies all of scale and rotate
+    ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_SCALE", "13"), //scale applies hscale, vscale AND flip (but only horizontally? TODO perhaps?
+    ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_ROTOZOOM", "15"), //rotozoom applies all of scale and rotate
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_INK", "16"),
-    ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_ALL", "31"), // not tint yet, it's unused
+    ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_ALL", "31"), //not tint, it's unused
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FX_TINT", "32"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRESENTATION_STAGE", "0"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "REGULAR_STAGE", "1"),
@@ -907,7 +894,7 @@ ScriptVariableInfo scriptValueList[SCRIPT_VAR_COUNT] = {
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRESENCE_SMALLIMAGE", "5"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRESENCE_SMALLTEXT", "6"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "AUDIO_MOD_SPEED", "1"),
-    // missing aliases for old syntax
+	//missing aliases for old syntax
 #if RETRO_ACCEPT_OLD_SYNTAX
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FLIP_NONE", "0"),
     ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FLIP_X", "1"),
@@ -955,7 +942,7 @@ ScriptVariableInfo scriptValueList[SCRIPT_VAR_COUNT] = {
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FACE_FADED", "4"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FACE_TEXTURED_C", "5"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FACE_TEXTURED_C_BLEND", "6"),
-	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FACE_TEXTURED_D", "6"), // identical to "FACE_TEXTURED_C_BLEND", but kept here for backwards compat
+	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FACE_TEXTURED_D", "6"), // identical to "FACE_TEXTURED_C_BLEND", but kept here for backwards compat purposes
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "FACE_SPRITE_3D", "7"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_ACTIVE_BOUNDS", "0"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_ACTIVE", "1"),
@@ -965,7 +952,7 @@ ScriptVariableInfo scriptValueList[SCRIPT_VAR_COUNT] = {
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_INACTIVE", "5"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_BOUNDS_SMALL", "6"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_ACTIVE_SMALL", "7"),
-	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_UNKNOWN", "7"), // identical to "PRIORITY_ACTIVE_SMALL", but kept here for backwards compat
+	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "PRIORITY_UNKNOWN", "7"), // identical to "PRIORITY_ACTIVE_SMALL", but kept here for backwards compat purposes
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CONTROLMODE_NONE", "-1"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CONTROLMODE_NORMAL", "0"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CONTROLMODE_P1", "0"),
@@ -978,6 +965,7 @@ ScriptVariableInfo scriptValueList[SCRIPT_VAR_COUNT] = {
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CAMERASTYLE_EXTENDED_OFFSET_R", "3"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CAMERASTYLE_HLOCKED", "4"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CAMERASTYLE_EXT_AIR", "5"),
+	// ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "CAMERASTYLE_CUSTOM", "6"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "TILEINFO_INDEX", "0"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "TILEINFO_DIRECTION", "1"),
 	ScriptVariableInfo(VAR_ALIAS, ACCESS_PUBLIC, "TILEINFO_VISUALPLANE", "2"),
@@ -1465,23 +1453,6 @@ enum ScrVar {
     // DLC checking
     VAR_GAME_DLC_OVERRIDE,
 
-    VAR_OBJECTSTRING0,
-    VAR_OBJECTSTRING1,
-    VAR_OBJECTSTRING2,
-    VAR_OBJECTSTRING3,
-    VAR_OBJECTSTRING4,
-    VAR_OBJECTSTRING5,
-    VAR_OBJECTSTRING6,
-    VAR_OBJECTSTRING7,
-    VAR_OBJECTSTRING8,
-    VAR_OBJECTSTRING9,
-    VAR_OBJECTSTRING10,
-    VAR_OBJECTSTRING11,
-    VAR_OBJECTSTRING12,
-    VAR_OBJECTSTRING13,
-    VAR_OBJECTSTRING14,
-    VAR_OBJECTSTRING15,
-
     // Max variable count
     VAR_MAX_CNT
 };
@@ -1716,7 +1687,6 @@ enum ScrFunc {
     FUNC_DRAWNUMBERSFX,
     FUNC_DRAWACTNAMEFX,
     FUNC_DRAWMENUFX,
-    FUNC_DRAWRECTINK,
     FUNC_SETCLASSICFADE,
     FUNC_SETCLASSICFADEOUT,
     FUNC_SETCLASSICFADEIN,
@@ -1748,8 +1718,13 @@ enum ScrFunc {
     FUNC_CALCULATEFROMTIMEVALUE,
     FUNC_CALCULATEPERCENTAGE,
 
-    // Misc
-    FUNC_TAKESCREENSHOT,
+    // Max The Rabbit!
+    FUNC_SETWINDOWNAME,
+    FUNC_SETCAMERAPOS,
+    FUNC_CREATETXTFILE,
+    FUNC_ADDTOTXTFILE,
+    FUNC_COPYTXTFILE,
+    FUNC_DELETETXTFILE,
 
     // The End
     FUNC_MAX_CNT
@@ -1779,6 +1754,7 @@ int foreachStackPos   = 0;
 
 ScriptEngine scriptEng = ScriptEngine();
 char scriptText[0x4000];
+char temporar[0x4010];
 
 #if RETRO_USE_COMPILER
 void CheckAliasText(char *text)
@@ -4288,8 +4264,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
         int opcodeSize       = functions[opcode].opcodeSize;
         int scriptCodeOffset = scriptCodePtr;
 
-        for (int s = 0; s < 0x10; s++)
-            scriptEng.operandStr[s][0] = '\0';
+        scriptText[0] = '\0';
 
         // Get Values
         for (int i = 0; i < opcodeSize; ++i) {
@@ -5153,17 +5128,17 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                     }
 
                     // Strings
-                    case VAR_TEMPSTR0:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[0]);  break;
-                    case VAR_TEMPSTR1:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[1]);  break;
-                    case VAR_TEMPSTR2:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[2]);  break;
-                    case VAR_TEMPSTR3:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[3]);  break;
-                    case VAR_TEMPSTR4:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[4]);  break;
-                    case VAR_TEMPSTR5:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[5]);  break;
-                    case VAR_TEMPSTR6:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[6]);  break;
-                    case VAR_TEMPSTR7:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[7]);  break;
-                    case VAR_TEMPSTR8:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[8]);  break;
-                    case VAR_TEMPSTR9:  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[9]);  break;
-                    case VAR_TEMPSTR10: StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[10]); break;
+                    case VAR_TEMPSTR0:  StrCopy(scriptText, scriptEng.tempStr[0]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[0]);  break;
+                    case VAR_TEMPSTR1:  StrCopy(scriptText, scriptEng.tempStr[1]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[1]);  break;
+                    case VAR_TEMPSTR2:  StrCopy(scriptText, scriptEng.tempStr[2]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[2]);  break;
+                    case VAR_TEMPSTR3:  StrCopy(scriptText, scriptEng.tempStr[3]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[3]);  break;
+                    case VAR_TEMPSTR4:  StrCopy(scriptText, scriptEng.tempStr[4]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[4]);  break;
+                    case VAR_TEMPSTR5:  StrCopy(scriptText, scriptEng.tempStr[5]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[5]);  break;
+                    case VAR_TEMPSTR6:  StrCopy(scriptText, scriptEng.tempStr[6]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[6]);  break;
+                    case VAR_TEMPSTR7:  StrCopy(scriptText, scriptEng.tempStr[7]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[7]);  break;
+                    case VAR_TEMPSTR8:  StrCopy(scriptText, scriptEng.tempStr[8]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[8]);  break;
+                    case VAR_TEMPSTR9:  StrCopy(scriptText, scriptEng.tempStr[9]);  StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[9]);  break;
+                    case VAR_TEMPSTR10: StrCopy(scriptText, scriptEng.tempStr[10]); StrCopy(scriptEng.operandStr[i], scriptEng.tempStr[10]); break;
 
                     // Keyboard
                     case VAR_KEY_PRESSED: {
@@ -5398,32 +5373,12 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                     case VAR_MENU8SELECTION: scriptEng.operands[i] = gameMenu[7].selection1; break;
 
                     // Username
-                    case VAR_TEMPSTRUSERNAME: StrCopy(scriptEng.operandStr[i], username); break;
+                    case VAR_TEMPSTRUSERNAME:  StrCopy(scriptText, username); StrCopy(scriptEng.operandStr[i], username); break;
                     case VAR_ENGINE_USERNAMELENGTH: scriptEng.operands[i] = StrLength(username); break;
                     case VAR_GAME_DLC_OVERRIDE: {
-                        scriptEng.operands[i] = DLCOverride;
-                        break;
-                    }
-                    
-                    case VAR_OBJECTSTRING0:
-                    case VAR_OBJECTSTRING1:
-                    case VAR_OBJECTSTRING2:
-                    case VAR_OBJECTSTRING3:
-                    case VAR_OBJECTSTRING4:
-                    case VAR_OBJECTSTRING5:
-                    case VAR_OBJECTSTRING6:
-                    case VAR_OBJECTSTRING7:
-                    case VAR_OBJECTSTRING8:
-                    case VAR_OBJECTSTRING9:
-                    case VAR_OBJECTSTRING10:
-                    case VAR_OBJECTSTRING11:
-                    case VAR_OBJECTSTRING12:
-                    case VAR_OBJECTSTRING13:
-                    case VAR_OBJECTSTRING14:
-                    case VAR_OBJECTSTRING15: {
-                        StrCopy(scriptEng.operandStr[i], objectEntityList[arrayVal].stringValue[scriptCode[scriptCodePtr - 1] - VAR_OBJECTSTRING0]);
-                        break;
-                    }
+						scriptEng.operands[i] = DLCOverride;
+						break;
+					}
                 }
             }
             else if (opcodeType == SCRIPTVAR_INTCONST) { // int constant
@@ -5431,20 +5386,21 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             }
             else if (opcodeType == SCRIPTVAR_STRCONST) { // string constant
                 int strLen         = scriptCode[scriptCodePtr++];
-                scriptEng.operandStr[i][strLen] = '\0';
+                scriptText[strLen] = 0;
                 for (int c = 0; c < strLen; ++c) {
                     switch (c % 4) {
-                        case 0: scriptEng.operandStr[i][c] = scriptCode[scriptCodePtr] >> 24; break;
+                        case 0: scriptText[c] = scriptCode[scriptCodePtr] >> 24; break;
 
-                        case 1: scriptEng.operandStr[i][c] = (0xFFFFFF & scriptCode[scriptCodePtr]) >> 16; break;
+                        case 1: scriptText[c] = (0xFFFFFF & scriptCode[scriptCodePtr]) >> 16; break;
 
-                        case 2: scriptEng.operandStr[i][c] = (0xFFFF & scriptCode[scriptCodePtr]) >> 8; break;
+                        case 2: scriptText[c] = (0xFFFF & scriptCode[scriptCodePtr]) >> 8; break;
 
-                        case 3: scriptEng.operandStr[i][c] = scriptCode[scriptCodePtr++]; break;
+                        case 3: scriptText[c] = scriptCode[scriptCodePtr++]; break;
 
                         default: break;
                     }
                 }
+                StrCopy(scriptEng.operandStr[i], scriptText); //Set the string operand
                 scriptCodePtr++;
             }
         }
@@ -5464,24 +5420,24 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
         // String Variable Functions
         switch (opcode) {
             default: break;
-            case FUNC_EQUAL: StrCopy(scriptEng.operandStr[0], scriptEng.operandStr[1]); break; // string = string
-            case FUNC_ADD: StrAdd(scriptEng.operandStr[0], scriptEng.operandStr[1]); break; // string += string
-            case FUNC_SUB: { // string -= int letterCountRemoved
-                if ((StrLength(scriptEng.operandStr[0]) > scriptEng.operands[1]) && (scriptEng.operands[1] > 0))
+            case FUNC_EQUAL: StrCopy(scriptEng.operandStr[0], scriptEng.operandStr[1]); break; //string = string
+            case FUNC_ADD: StrAdd(scriptEng.operandStr[0], scriptEng.operandStr[1]); break; //string += string
+            case FUNC_SUB: { //string -= int letterCountRemoved
+                if (StrLength(scriptEng.operandStr[0]) > scriptEng.operands[1] && scriptEng.operands[1] > 0) //you cant have a negative string length!!
                     scriptEng.operandStr[0][StrLength(scriptEng.operandStr[0]) - scriptEng.operands[1]] = '\0';
-                else // Prevent a negative string length
-                    scriptEng.operandStr[0][0] = '\0'; // Null-terminate the start of the string
+                else
+                    scriptEng.operandStr[0][0] = '\0'; //Null-terminate the start of the string
                 break;
             }
             case FUNC_INTTOSTR: // IntToStr(string store, int numToConvert, int conversionType)
                 switch (scriptEng.operands[2]) {
                     default: break;
-                    case 0: sprintf(scriptEng.operandStr[0], "%d", scriptEng.operands[1]); break; // Decimal
-                    case 1: sprintf(scriptEng.operandStr[0], "%x", scriptEng.operands[1]); break; // Lowercase hex
-                    case 2: sprintf(scriptEng.operandStr[0], "%X", scriptEng.operands[1]); break; // Uppercase HEX
+                    case 0: sprintf(scriptEng.operandStr[0], "%d", scriptEng.operands[1]); break; //Decimal
+                    case 1: sprintf(scriptEng.operandStr[0], "%x", scriptEng.operands[1]); break; //Lowercase hex
+                    case 2: sprintf(scriptEng.operandStr[0], "%X", scriptEng.operands[1]); break; //Uppercase HEX
                 }
                 break;
-            case FUNC_STRLENGTH: scriptEng.operands[0] = StrLength(scriptEng.operandStr[1]); break; // StrLength(int store, string lengthOf)
+            case FUNC_STRLENGTH: scriptEng.operands[0] = StrLength(scriptText); break; //StrLength(int store, string lengthOf)
             case FUNC_SETVARIABLEBYNAME: // SetVariableByName(string varName, int value)
                 for (int v = 0; v < globalVariablesCount; ++v) {
                     if (StrComp(scriptEng.operandStr[0], globalVariableNames[v])) {
@@ -5489,16 +5445,70 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                     }
                 }
                 break;
+            case FUNC_SETWINDOWNAME:
+            {
+                StrCopy(Engine.gameWindowText, scriptText);
+                SDL_SetWindowTitle(Engine.window, Engine.gameWindowText);
+                break;
+            }
+            case FUNC_SETCAMERAPOS:
+            {
+                // StrCopy(Engine.gameWindowText, scriptText);
+                // SDL_SetWindowTitle(Engine.window, Engine.gameWindowText);
+                camera[curCam].xpos = scriptEng.operands[0];
+                camera[curCam].ypos = scriptEng.operands[1];
+                break;
+            }
+            case FUNC_CREATETXTFILE:
+            {
+                char finalPath[0x100];
+                std::filesystem::path modsPath = std::filesystem::path(modsPath);
+                StrCopy(finalPath, modsPath.string().c_str());                    
+                StrAdd(finalPath, "Data/Replays/");
+                StrAdd(finalPath, scriptEng.operandStr[0]);
+                // finalPath.parent_path()
+                std::fstream file(finalPath);
+                file.close();
+                break;
+            }
+            case FUNC_ADDTOTXTFILE:
+            {
+                char finalPath[0x100];
+                StrCopy(finalPath, "Data/Replays/");
+                StrAdd(finalPath, scriptEng.operandStr[0]);
+                std::fstream file(finalPath);
+                file << scriptEng.operandStr[1];
+                break;
+            }
+            case FUNC_COPYTXTFILE:
+            {
+                char finalPath[0x100];
+                StrCopy(finalPath, "Data/Replays/");
+                StrAdd(finalPath, scriptEng.operandStr[0]);
+                // std::fstream file(finalPath);
+                std::filesystem::copy_file(finalPath, scriptEng.operandStr[1]);
+                break;
+            }
+            case FUNC_DELETETXTFILE:
+            {
+                char finalPath[0x100];
+                StrCopy(finalPath, "Data/Replays/");
+                StrAdd(finalPath, scriptEng.operandStr[0]);
+                // std::fstream file(finalPath);
+                std::filesystem::remove(finalPath);
+                break;
+            }
             case FUNC_CONVERTSTRINGTOBYTE: // ConvertStringToByte(string text, int index, int store)
-                if (scriptEng.operands[1] < StrLength(scriptEng.operandStr[0]))
+                if (scriptEng.operands[1] < StrLength(scriptText))
                     scriptEng.operands[2] = scriptEng.operandStr[0][scriptEng.operands[1]] + '\0';
                 break;
             case FUNC_CONVERTBYTETOSTRING: // ConvertByteToString(string store, int index, int byte)
                 scriptEng.operandStr[0][scriptEng.operands[1]] = scriptEng.operands[2] + '\0';
                 
-                if (scriptEng.operands[1] >= StrLength(scriptEng.operandStr[0]))
+                if (scriptEng.operands[1] >= StrLength(scriptText))
                     scriptEng.operandStr[0][scriptEng.operands[1] + 1] = '\0';
                 break;
+                
         }
 
         // btw, if you ever see "opcodeSize = 0;", it means it WON'T change the variables that are set in the function
@@ -5767,11 +5777,11 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 break;
             case FUNC_LOADSPRITESHEET:
                 opcodeSize                = 0;
-                scriptInfo->spriteSheetID = AddGraphicsFile(scriptEng.operandStr[0]);
+                scriptInfo->spriteSheetID = AddGraphicsFile(scriptText);
                 break;
             case FUNC_REMOVESPRITESHEET:
                 opcodeSize = 0;
-                RemoveGraphicsFile(scriptEng.operandStr[0], -1);
+                RemoveGraphicsFile(scriptText, -1);
                 break;
             case FUNC_DRAWSPRITE:
                 opcodeSize  = 0;
@@ -6199,7 +6209,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             } break;
             case FUNC_LOADPALETTE:
                 opcodeSize = 0;
-                LoadPalette(scriptEng.operandStr[0], scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3], scriptEng.operands[4]);
+                LoadPalette(scriptText, scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3], scriptEng.operands[4]);
                 break;
             case FUNC_ROTATEPALETTE:
                 opcodeSize = 0;
@@ -6422,18 +6432,18 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                                 break;
                         }
                         break;
-                    // case FX_ALL:
-                    default: // use for stacked flags that don't use all
+                    //case FX_ALL:
+					default: //use for stacked flags that don't use all
                         DrawSpriteAllFX(entity->direction, scriptEng.operands[2], scriptEng.operands[3], -spriteFrame->pivotX,
                                         -spriteFrame->pivotY, spriteFrame->sprX, spriteFrame->sprY, spriteFrame->width, spriteFrame->height,
                                         entity->rotation, entityScaleX, entityScaleY, scriptInfo->spriteSheetID, entity->alpha,
                                         entity->inkEffect, scriptEng.operands[1]);
-                        break;
+                    break;
                 }
                 break;
             case FUNC_LOADANIMATION:
                 opcodeSize           = 0;
-                scriptInfo->animFile = AddAnimationFile(scriptEng.operandStr[0]);
+                scriptInfo->animFile = AddAnimationFile(scriptText);
                 break;
             case FUNC_SETUPMENU: {
                 // no going out of bounds!!
@@ -6459,7 +6469,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 opcodeSize                           = 0;
                 TextMenu *menu                       = &gameMenu[scriptEng.operands[0]];
                 menu->entryHighlight[menu->rowCount] = scriptEng.operands[2];
-                AddTextMenuEntry(menu, scriptEng.operandStr[1]);
+                AddTextMenuEntry(menu, scriptText);
                 break;
             }
             case FUNC_EDITMENUENTRY: {
@@ -6471,7 +6481,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 
                 opcodeSize     = 0;
                 TextMenu *menu = &gameMenu[scriptEng.operands[0]];
-                EditTextMenuEntry(menu, scriptEng.operandStr[1], scriptEng.operands[2]);
+                EditTextMenuEntry(menu, scriptText, scriptEng.operands[2]);
                 menu->entryHighlight[scriptEng.operands[2]] = scriptEng.operands[3];
                 break;
             }
@@ -6582,9 +6592,9 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             case FUNC_SETMUSICTRACK:
                 opcodeSize = 0;
                 if (scriptEng.operands[2] <= 1)
-                    SetMusicTrack(scriptEng.operandStr[0], scriptEng.operands[1], scriptEng.operands[2], 0);
+                    SetMusicTrack(scriptText, scriptEng.operands[1], scriptEng.operands[2], 0);
                 else
-                    SetMusicTrack(scriptEng.operandStr[0], scriptEng.operands[1], true, scriptEng.operands[2]);
+                    SetMusicTrack(scriptText, scriptEng.operands[1], true, scriptEng.operands[2]);
                 break;
             case FUNC_PLAYMUSIC:
                 opcodeSize = 0;
@@ -6605,9 +6615,9 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             case FUNC_SWAPMUSICTRACK:
                 opcodeSize = 0;
                 if (scriptEng.operands[2] <= 1)
-                    SwapMusicTrack(scriptEng.operandStr[0], scriptEng.operands[1], 0, scriptEng.operands[3]);
+                    SwapMusicTrack(scriptText, scriptEng.operands[1], 0, scriptEng.operands[3]);
                 else
-                    SwapMusicTrack(scriptEng.operandStr[0], scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3]);
+                    SwapMusicTrack(scriptText, scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3]);
                 break;
             case FUNC_PLAYSFX:
                 opcodeSize = 0;
@@ -6884,7 +6894,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 int id                  = 0;
                 while (scriptEng.operands[0] == -1) {
                     SpriteAnimation *anim = &animationList[animFile->aniListOffset + id];
-                    if (StrComp(scriptEng.operandStr[1], anim->name))
+                    if (StrComp(scriptText, anim->name))
                         scriptEng.operands[0] = id;
                     else if (++id == animFile->animCount)
                         scriptEng.operands[0] = 0;
@@ -6902,7 +6912,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
 #if !RETRO_REV02
             case FUNC_LOADTEXTFONT: {
                 opcodeSize = 0;
-                LoadFontFile(scriptEng.operandStr[0]);
+                LoadFontFile(scriptText);
                 break;
             }
 #endif
@@ -6916,9 +6926,9 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 opcodeSize     = 0;
                 TextMenu *menu = &gameMenu[scriptEng.operands[0]];
 #if !RETRO_REV02
-                LoadTextFile(menu, scriptEng.operandStr[1], scriptEng.operands[2] != 0);
+                LoadTextFile(menu, scriptText, scriptEng.operands[2] != 0);
 #else
-                LoadTextFile(menu, scriptEng.operandStr[1], false);
+                LoadTextFile(menu, scriptText, false);
 #endif
                 break;
             }
@@ -6991,15 +7001,15 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             }
             case FUNC_CHECKCURRENTSTAGEFOLDER:
                 opcodeSize            = 0;
-                scriptEng.checkResult = StrComp(stageList[activeStageList][stageListPosition].folder, scriptEng.operandStr[0]);
+                scriptEng.checkResult = StrComp(stageList[activeStageList][stageListPosition].folder, scriptText);
 #if RETRO_REV03
                 // Mission Mode stuff
                 if (!scriptEng.checkResult) {
                     int targetLength  = strlen(stageList[activeStageList][stageListPosition].folder);
-                    int currentLength = strlen(scriptEng.operandStr[0]);
+                    int currentLength = strlen(scriptText);
                     if (targetLength > currentLength) {
                         scriptEng.checkResult =
-                            StrComp(&stageList[activeStageList][stageListPosition].folder[targetLength - currentLength], scriptEng.operandStr[0]);
+                            StrComp(&stageList[activeStageList][stageListPosition].folder[targetLength - currentLength], scriptText);
                     }
                 }
 #endif
@@ -7018,10 +7028,10 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 break;
             case FUNC_CALLNATIVEFUNCTION2:
                 if (scriptEng.operands[0] >= 0 && scriptEng.operands[0] < NATIIVEFUNCTION_COUNT) {
-                    if (StrLength(scriptEng.operandStr[1])) {
+                    if (StrLength(scriptText)) {
                         void (*func)(int *, char *) = (void (*)(int *, char *))nativeFunction[scriptEng.operands[0]];
                         if (func)
-                            func(&scriptEng.operands[2], scriptEng.operandStr[1]);
+                            func(&scriptEng.operands[2], scriptText);
                     }
                     else {
                         void (*func)(int *, int *) = (void (*)(int *, int *))nativeFunction[scriptEng.operands[0]];
@@ -7032,10 +7042,10 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 break;
             case FUNC_CALLNATIVEFUNCTION4:
                 if (scriptEng.operands[0] >= 0 && scriptEng.operands[0] < NATIIVEFUNCTION_COUNT) {
-                    if (StrLength(scriptEng.operandStr[2])) {
+                    if (StrLength(scriptText)) {
                         void (*func)(int *, char *, int *, int *) = (void (*)(int *, char *, int *, int *))nativeFunction[scriptEng.operands[0]];
                         if (func)
-                            func(&scriptEng.operands[1], scriptEng.operandStr[2], &scriptEng.operands[3], &scriptEng.operands[4]);
+                            func(&scriptEng.operands[1], scriptText, &scriptEng.operands[3], &scriptEng.operands[4]);
                     }
                     else {
                         void (*func)(int *, int *, int *, int *) = (void (*)(int *, int *, int *, int *))nativeFunction[scriptEng.operands[0]];
@@ -7100,7 +7110,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 if (scriptEng.operands[1])
                     PrintLog("%d", scriptEng.operands[0]);
                 else
-                    PrintLog("%s", scriptEng.operandStr[0]);
+                    PrintLog("%s", scriptText);
 
                 if (scriptEng.operands[2])
                     PrintLog("\n");
@@ -7258,10 +7268,10 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             }
             case FUNC_CALLNATIVEFUNCTION3:
                 if (scriptEng.operands[0] >= 0 && scriptEng.operands[0] < NATIIVEFUNCTION_COUNT) {
-                    if (StrLength(scriptEng.operandStr[1])) {
+                    if (StrLength(scriptText)) {
                         void (*func)(int *, char *, int *) = (void (*)(int *, char *, int *))nativeFunction[scriptEng.operands[0]];
                         if (func)
-                            func(&scriptEng.operands[2], scriptEng.operandStr[1], &scriptEng.operands[3]);
+                            func(&scriptEng.operands[2], scriptText, &scriptEng.operands[3]);
                     }
                     else {
                         void (*func)(int *, int *, int *) = (void (*)(int *, int *, int *))nativeFunction[scriptEng.operands[0]];
@@ -7274,27 +7284,27 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             // Website interaction
             case FUNC_CHECKUPDATES: {
                 opcodeSize = 0;
-                sprintf(scriptEng.operandStr[0], "https://%s", scriptEng.operandStr[0]);
-                
-                PrintLog("Checking version: %s", scriptEng.operandStr[0]);
-                if (CheckUpdates(scriptEng.operandStr[0]) >= 0)
-                    PrintLog("Successfully checked updates!: %s", scriptEng.operandStr[0]);
-                else
-                    PrintLog("Failed to check updates: %s", scriptEng.operandStr[0]);
+                sprintf(temporar, "https://%s", scriptText);
+
+				PrintLog("Checking version: %s", temporar);
+				if(CheckUpdates(temporar) >= 0) // fancy
+					PrintLog("Successfully loaded website!: %s", temporar);
+				else
+					PrintLog("Unsuccessfully loaded website: %s", temporar);
                 break;
             }
             case FUNC_LOADWEBSITE: {
-                opcodeSize = 0;
+            	opcodeSize = 0;
 #if RETRO_USING_SDL2
-                sprintf(scriptEng.operandStr[0], "https://%s", scriptEng.operandStr[0]);
-                
-                PrintLog("Loading website: %s", scriptEng.operandStr[0]);
-                if (SDL_OpenURL(scriptEng.operandStr[0])) // fancy
-                    PrintLog("Successfully loaded website!: %s", scriptEng.operandStr[0]);
-                else
-                    PrintLog("Failed to load website: %s", scriptEng.operandStr[0]);
+                sprintf(temporar, "https://%s", scriptText);
+
+				PrintLog("Loading website: %s", temporar);
+				if(SDL_OpenURL(temporar)) // fancy
+					PrintLog("Successfully loaded website!: %s", temporar);
+				else
+					PrintLog("Unsuccessfully loaded website: %s", temporar);
 #else
-                PrintLog("Failed to load website: SDL2 is required.");
+                PrintLog("Unable to open website. SDL2 is required.");
 #endif
                 break;
             }
@@ -7303,55 +7313,61 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             case FUNC_SETPRESENCENAME: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ACTIVITY_NAME);
+                API_Discord_SetPresence(scriptText, PRESENCE_ACTIVITY_NAME);
 #endif
                 break;
             }
             case FUNC_SETPRESENCEDETAILS: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ACTIVITY_DETAILS);
+                API_Discord_SetPresence(scriptText, PRESENCE_ACTIVITY_DETAILS);
 #endif
                 break;
             }
             case FUNC_SETPRESENCESTATE: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ACTIVITY_STATE);
+                API_Discord_SetPresence(scriptText, PRESENCE_ACTIVITY_STATE);
 #endif
                 break;
             }
             case FUNC_SETPRESENCELARGEIMAGE: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                if (scriptEng.operands[1])
-                    sprintf(scriptEng.operandStr[0], "https://%s", scriptEng.operandStr[0]);
+                if (scriptEng.operands[1]) {
+                    sprintf(temporar, "https://%s", scriptText);
+                } else {
+                    sprintf(temporar, "%s", scriptText);
+                }
                 
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ASSET_LARGEIMAGE);
+                API_Discord_SetPresence(temporar, PRESENCE_ASSET_LARGEIMAGE);
 #endif
                 break;
             }
             case FUNC_SETPRESENCELARGETEXT: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ASSET_LARGETEXT);
+                API_Discord_SetPresence(scriptText, PRESENCE_ASSET_LARGETEXT);
 #endif
                 break;
             }
             case FUNC_SETPRESENCESMALLIMAGE: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                if (scriptEng.operands[1])
-                    sprintf(scriptEng.operandStr[0], "https://%s", scriptEng.operandStr[0]);
+                if (scriptEng.operands[1]) {
+                    sprintf(temporar, "https://%s", scriptText);
+                } else {
+                    sprintf(temporar, "%s", scriptText);
+                }
                 
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ASSET_SMALLIMAGE);
+                API_Discord_SetPresence(temporar, PRESENCE_ASSET_SMALLIMAGE);
 #endif
                 break;
             }
             case FUNC_SETPRESENCESMALLTEXT: {
                 opcodeSize = 0;
 #if RETRO_USE_DISCORD_SDK
-                API_Discord_SetPresence(scriptEng.operandStr[0], PRESENCE_ASSET_SMALLTEXT);
+                API_Discord_SetPresence(scriptText, PRESENCE_ASSET_SMALLTEXT);
 #endif
                 break;
             }
@@ -7420,9 +7436,9 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 opcodeSize = 0;
                 // SetMusicTrackEx(track, trackID, loop start, loop end)
                 if (scriptEng.operands[2] <= 1)
-                    SetMusicTrackEx(scriptEng.operandStr[0], scriptEng.operands[1], scriptEng.operands[2], 0, scriptEng.operands[3]);
+                    SetMusicTrackEx(scriptText, scriptEng.operands[1], scriptEng.operands[2], 0, scriptEng.operands[3]);
                 else
-                    SetMusicTrackEx(scriptEng.operandStr[0], scriptEng.operands[1], true, scriptEng.operands[2], scriptEng.operands[3]);
+                    SetMusicTrackEx(scriptText, scriptEng.operands[1], true, scriptEng.operands[2], scriptEng.operands[3]);
                 break;
             case FUNC_SETMUSICMODIFIER:
                 // SetMusicModifier(int track, int modifier, int data1, int data2)
@@ -8656,13 +8672,6 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 DrawTextMenuFX(&gameMenu[scriptEng.operands[0]], scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3], scriptEng.operands[4], scriptEng.operands[5], scriptEng.operands[6], scriptEng.operands[7], scriptEng.operands[8]);
                 break;
             }
-            case FUNC_DRAWRECTINK: {
-                opcodeSize = 0;
-                // X, Y, Width, Height, Colour R, Colour G, Colour B, Alpha, Ink Effect
-                DrawRectangleInk(scriptEng.operands[0], scriptEng.operands[1], scriptEng.operands[2], scriptEng.operands[3], scriptEng.operands[4],
-                              scriptEng.operands[5], scriptEng.operands[6], scriptEng.operands[7], scriptEng.operands[8]);
-                break;
-            }
             case FUNC_SETCLASSICFADE:
             case FUNC_SETCLASSICFADEOUT:
                 opcodeSize = 0;
@@ -8694,10 +8703,10 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 opcodeSize = 0;
                 // LoadVideo(video, audioTrack)
                 PauseSound();
-                if (FindStringToken(scriptEng.operandStr[0], ".rsv", 1) <= -1)
-                    PlayVideoFile(scriptEng.operandStr[0], scriptEng.operands[1]); // not an rsv
+                if (FindStringToken(scriptText, ".rsv", 1) <= -1)
+                    PlayVideoFile(scriptText, scriptEng.operands[1]); // not an rsv
                 else
-                    scriptInfo->spriteSheetID = AddGraphicsFile(scriptEng.operandStr[0]);
+                    scriptInfo->spriteSheetID = AddGraphicsFile(scriptText);
                 ResumeSound();
                 break;
             case FUNC_NEXTVIDEOFRAME:
@@ -8720,7 +8729,7 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
             case FUNC_SETUSERNAME: {
                 opcodeSize = 0;
                 // SetUsername(char username)
-                SetUsername(&scriptEng.operandStr[0][scriptEng.operands[1]]);
+                SetUsername(&scriptText[scriptEng.operands[1]]);
                 break;
             }
 
@@ -8828,12 +8837,6 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                 currentValue *= 100;
                 currentValue /= totalValue;
                 scriptEng.checkResult = currentValue;
-                break;
-            }
-
-            // Misc
-            case FUNC_TAKESCREENSHOT: {
-                TakeScreenshot();
                 break;
             }
         }
@@ -9755,30 +9758,10 @@ void ProcessScript(int scriptCodeStart, int jumpTableStart, byte scriptEvent)
                     case VAR_TEMPSTRUSERNAME: break;
                     case VAR_ENGINE_USERNAMELENGTH: break;
                     case VAR_GAME_DLC_OVERRIDE: {
-                        DLCOverride = scriptEng.operands[i];
-                        SetGlobalVariableByName("game.hasPlusDLC", hasPlusDLC || !RSDK_AUTOBUILD || DLCOverride);
-                        break;
-                    }
-                    
-                    case VAR_OBJECTSTRING0:
-                    case VAR_OBJECTSTRING1:
-                    case VAR_OBJECTSTRING2:
-                    case VAR_OBJECTSTRING3:
-                    case VAR_OBJECTSTRING4:
-                    case VAR_OBJECTSTRING5:
-                    case VAR_OBJECTSTRING6:
-                    case VAR_OBJECTSTRING7:
-                    case VAR_OBJECTSTRING8:
-                    case VAR_OBJECTSTRING9:
-                    case VAR_OBJECTSTRING10:
-                    case VAR_OBJECTSTRING11:
-                    case VAR_OBJECTSTRING12:
-                    case VAR_OBJECTSTRING13:
-                    case VAR_OBJECTSTRING14:
-                    case VAR_OBJECTSTRING15: {
-                        StrCopy(objectEntityList[arrayVal].stringValue[scriptCode[scriptCodePtr - 1] - VAR_OBJECTSTRING0], scriptEng.operandStr[i]);
-                        break;
-                    }
+						DLCOverride = scriptEng.operands[i];
+						SetGlobalVariableByName("game.hasPlusDLC", hasPlusDLC || !RSDK_AUTOBUILD || DLCOverride);
+						break;
+					}
                 }
             }
             else if (opcodeType == SCRIPTVAR_INTCONST) { // int constant

@@ -419,8 +419,8 @@ void InitNativeObjectSystem()
         saveGame->vDPadX_Jump     = -56;
         saveGame->vDPadY_Jump     = 188;
         saveGame->voiceVolume     = MAX_VOLUME;
-        saveGame->tailsUnlocked   = Engine.gameType != GAME_SONIC1 && Engine.gameType != GAME_SONICCD;
-        saveGame->knuxUnlocked    = Engine.gameType != GAME_SONIC1 && Engine.gameType != GAME_SONICCD;
+        saveGame->tailsUnlocked   = Engine.gameType != GAME_SONIC1 || Engine.gameType != GAME_SONIC1FOREVER;
+        saveGame->knuxUnlocked    = Engine.gameType != GAME_SONIC1 || Engine.gameType != GAME_SONIC1FOREVER;
         saveGame->unlockedActs    = 0;
         WriteSaveRAMData();
     }

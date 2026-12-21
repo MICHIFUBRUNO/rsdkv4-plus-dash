@@ -301,14 +301,12 @@ void MultiplayerScreen_Main(void *objPtr)
                 else {
                     if (keyPress[0].up) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->selectedButton--;
                         if (self->selectedButton < MULTIPLAYERSCREEN_BUTTON_HOST)
                             self->selectedButton = MULTIPLAYERSCREEN_BUTTON_JOIN;
                     }
                     else if (keyPress[0].down) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->selectedButton++;
                         if (self->selectedButton > MULTIPLAYERSCREEN_BUTTON_JOIN)
                             self->selectedButton = MULTIPLAYERSCREEN_BUTTON_HOST;
@@ -320,7 +318,6 @@ void MultiplayerScreen_Main(void *objPtr)
 
                     if (keyPress[0].start || keyPress[0].A) {
                         PlaySfxByName("Menu Select", false);
-                        PlaySfxByName("Select", false);
                         self->buttons[self->selectedButton]->state = PUSHBUTTON_STATE_FLASHING;
                         self->state                                = MULTIPLAYERSCREEN_STATE_ACTION;
                     }
@@ -357,7 +354,6 @@ void MultiplayerScreen_Main(void *objPtr)
                     for (int i = 0; i < 2; ++i) {
                         if (self->buttons[i]->state == PUSHBUTTON_STATE_SELECTED) {
                             PlaySfxByName("Menu Select", false);
-                            PlaySfxByName("Select", false);
                             self->buttons[i]->state = PUSHBUTTON_STATE_FLASHING;
                             self->selectedButton    = i;
                             self->state             = MULTIPLAYERSCREEN_STATE_ACTION;
@@ -556,7 +552,6 @@ void MultiplayerScreen_Main(void *objPtr)
                 else {
                     if (keyPress[0].A || keyPress[0].start) {
                         PlaySfxByName("Menu Select", false);
-                        PlaySfxByName("Select", false);
                         char buffer[0x30];
                         int code = GetRoomCode();
                         sprintf(buffer, "%08X", code);
@@ -588,7 +583,6 @@ void MultiplayerScreen_Main(void *objPtr)
                         if (keyPress[0].A || keyPress[0].start)
                             usePhysicalControls = true;
                         PlaySfxByName("Menu Select", false);
-                        PlaySfxByName("Select", false);
                         char buffer[0x30];
                         int code = GetRoomCode();
                         sprintf(buffer, "%08X", code);
@@ -619,14 +613,12 @@ void MultiplayerScreen_Main(void *objPtr)
                 else {
                     if (keyPress[0].left) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->selectedButton--;
                         if (self->selectedButton < 3)
                             self->selectedButton = 12;
                     }
                     else if (keyPress[0].right) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->selectedButton++;
                         if (self->selectedButton > 12)
                             self->selectedButton = 3;
@@ -644,12 +636,10 @@ void MultiplayerScreen_Main(void *objPtr)
 
                         if (keyPress[0].up) {
                             PlaySfxByName("Menu Move", false);
-                            PlaySfxByName("Menu Button", false);
                             nybbles[n & 1] = (nybbles[n & 1] + 1) & 0xF;
                         }
                         else if (keyPress[0].down) {
                             PlaySfxByName("Menu Move", false);
-                            PlaySfxByName("Menu Button", false);
                             nybbles[n & 1] = (nybbles[n & 1] - 1) & 0xF;
                         }
 
@@ -681,7 +671,6 @@ void MultiplayerScreen_Main(void *objPtr)
                     if (keyPress[0].start || keyPress[0].A) {
                         if (self->selectedButton == MULTIPLAYERSCREEN_BUTTON_JOINROOM) {
                             PlaySfxByName("Menu Select", false);
-                            PlaySfxByName("Select", false);
                             self->buttons[MULTIPLAYERSCREEN_BUTTON_JOINROOM]->state = PUSHBUTTON_STATE_UNSELECTED;
                             self->selectedButton                                    = MULTIPLAYERSCREEN_BUTTON_JOINROOM;
                             self->state                                             = MULTIPLAYERSCREEN_STATE_ACTION;
@@ -782,12 +771,10 @@ void MultiplayerScreen_Main(void *objPtr)
 
                         if (self->touchedUpID >= 0) {
                             PlaySfxByName("Menu Move", false);
-                            PlaySfxByName("Menu Button", false);
                             nybbles[n & 1] = (nybbles[n & 1] + 1) & 0xF;
                         }
                         else if (self->touchedDownID >= 0) {
                             PlaySfxByName("Menu Move", false);
-                            PlaySfxByName("Menu Button", false);
                             nybbles[n & 1] = (nybbles[n & 1] - 1) & 0xF;
                         }
 
@@ -821,7 +808,6 @@ void MultiplayerScreen_Main(void *objPtr)
 
                     if (self->buttons[MULTIPLAYERSCREEN_BUTTON_JOINROOM]->state == PUSHBUTTON_STATE_SELECTED) {
                         PlaySfxByName("Menu Select", false);
-                        PlaySfxByName("Select", false);
                         self->buttons[MULTIPLAYERSCREEN_BUTTON_JOINROOM]->state = PUSHBUTTON_STATE_UNSELECTED;
                         self->selectedButton                                    = MULTIPLAYERSCREEN_BUTTON_JOINROOM;
                         self->state                                             = MULTIPLAYERSCREEN_STATE_ACTION;

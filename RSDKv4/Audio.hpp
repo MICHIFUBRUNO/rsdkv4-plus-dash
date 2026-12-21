@@ -115,6 +115,7 @@ extern int voiceStatus;
 
 extern bool musicEnabled;
 extern int musicStatus;
+extern int prevMusicStat;
 extern int musicStartPos;
 extern int musicPosition;
 extern int musicSeekPos;
@@ -237,8 +238,10 @@ void SetSfxAttributes(int sfx, int loopCount, sbyte pan);
 void SetVoiceAttributes(int sfx, int loopCount, sbyte pan);
 
 void SetMusicMuffle(int effect, float volumeMultiplier);
+// void SetMusicREALMuffle(int effect, float volumeMultiplier);
 static void ApplyMusicMuffle(Sint32 *dst, size_t count);
-
+static void ApplyMusicREALMuffle(Sint32 *dst, size_t count);
+static void ApplySFXMuffle(Sint32 *dst, size_t count);
 #if !RETRO_USE_ORIGINAL_CODE
 // Helper Funcs
 inline bool PlaySfxByName(const char *sfx, sbyte loopCnt)

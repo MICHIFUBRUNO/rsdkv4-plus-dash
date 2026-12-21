@@ -1,6 +1,6 @@
 #include "RetroEngine.hpp"
 #include <cmath>
-
+// #include "SDL_mixer.h"
 int globalSFXCount = 0;
 int stageSFXCount  = 0;
 
@@ -385,7 +385,7 @@ void ProcessAudioPlayback(void *userdata, Uint8 *stream, int len)
         ProcessMusicStream(mix_buffer, samples_to_do * sizeof(Sint16));
 
         // Apply muffle effect if needed
-        ApplyMusicMuffle(mix_buffer, samples_to_do);
+        // ApplyMusicMuffle(mix_buffer, samples_to_do);
 
 #if RETRO_USING_SDL2
         // Process music being played by a ogv video
@@ -498,7 +498,7 @@ void ProcessAudioPlayback(void *userdata, Uint8 *stream, int len)
                     // Pitch (100 is normal, higher increases and lower decreases)
                     const float pitch = (float)sfx->pitch / 100.0f;
                     const size_t srcIndex = (size_t)srcPos;
-
+                    
                     if (remaining == 0 || srcIndex >= remaining) {
                         if (sfx->loopSFX) {
                             SFXInfo *loopSfx = &sfxList[sfx->sfxID];
@@ -515,7 +515,6 @@ void ProcessAudioPlayback(void *userdata, Uint8 *stream, int len)
                             break;
                         }
                     }
-
                     const Sint16 a = src[srcIndex];
                     const Sint16 b = (srcIndex + 1 < remaining) ? src[srcIndex + 1] : a;
                     const float frac = srcPos - (float)srcIndex;
@@ -541,8 +540,10 @@ void ProcessAudioPlayback(void *userdata, Uint8 *stream, int len)
                 int volume = sfx->isVoice ? voiceVolume : sfxVolume;
                 ProcessAudioMixing(mix_buffer, buffer, (int)samples_done, volume, sfx->pan);
 #endif
+
             }
         }
+        ApplyMusicMuffle(mix_buffer, samples_to_do);
 
         // Clamp mixed samples back to 16-bit and write them to the output buffer
         for (size_t i = 0; i < sizeof(mix_buffer) / sizeof(*mix_buffer); ++i) {
@@ -968,32 +969,31 @@ void LoadSfx(char *filePath, byte sfxID)
 void PlaySfx(int sfx, bool loop)
 {
     LockAudioDevice();
-
     int sfxChannelID = -1;
-
-    // Check if the sfx is already playing on a channel
+	
+	//check for same sfx already playing
     for (int c = 0; c < CHANNEL_COUNT; ++c) {
         if (sfxChannels[c].sfxID == sfx) {
             sfxChannelID = c;
             break;
         }
     }
-
-    // If we couldn't find one, look for an unused channel
-    if (sfxChannelID == -1) {
-        for (int c = 0; c < CHANNEL_COUNT; ++c) {
-            if (sfxChannels[c].sfxID == -1) {
-                sfxChannelID = c;
-                break;
-            }
-        }
-    }
-
-    // No slot found, abandon sfx
-    if (sfxChannelID == -1) {
-        UnlockAudioDevice();
-        return;
-    }
+	
+	//if we couldn't find one, look for an unused channel
+	if (sfxChannelID == -1) {
+		for (int c = 0; c < CHANNEL_COUNT; ++c) {
+			if (sfxChannels[c].sfxID == -1) {
+				sfxChannelID = c;
+				break;
+			}
+		}
+	}
+	
+	//no slot found, abandon sfx
+	if (sfxChannelID == -1) {		
+		UnlockAudioDevice();
+		return;
+	}	
 
     ChannelInfo *sfxInfo  = &sfxChannels[sfxChannelID];
     sfxInfo->sfxID        = sfx;
@@ -1004,37 +1004,36 @@ void PlaySfx(int sfx, bool loop)
     sfxInfo->pan          = 0;
     sfxInfo->isVoice      = false;
     sfxInfo->pitch        = 100;
-
     UnlockAudioDevice();
 }
 void PlayVoice(int sfx, bool loop)
 {
     LockAudioDevice();
     int sfxChannelID = -1;
-
-    // Check if the sfx is already playing on a channel
+	
+	//check for same sfx already playing
     for (int c = 0; c < CHANNEL_COUNT; ++c) {
         if (sfxChannels[c].sfxID == sfx) {
             sfxChannelID = c;
             break;
         }
     }
-
-    // If we couldn't find one, look for an unused channel
-    if (sfxChannelID == -1) {
-        for (int c = 0; c < CHANNEL_COUNT; ++c) {
-            if (sfxChannels[c].sfxID == -1) {
-                sfxChannelID = c;
-                break;
-            }
-        }
-    }
-
-    // No slot found, abandon sfx
-    if (sfxChannelID == -1) {
-        UnlockAudioDevice();
-        return;
-    }
+	
+	//if we couldn't find one, look for an unused channel
+	if (sfxChannelID == -1) {
+		for (int c = 0; c < CHANNEL_COUNT; ++c) {
+			if (sfxChannels[c].sfxID == -1) {
+				sfxChannelID = c;
+				break;
+			}
+		}
+	}
+	
+	//no slot found, abandon sfx
+	if (sfxChannelID == -1) {		
+		UnlockAudioDevice();
+		return;
+	}	
 
     ChannelInfo *sfxInfo  = &sfxChannels[sfxChannelID];
     sfxInfo->sfxID        = sfx;
@@ -1284,6 +1283,63 @@ void SetMusicMuffle(int effect, float volumeMultiplier)
 }
 
 static void ApplyMusicMuffle(Sint32 *dst, size_t count)
+{
+    if (mUnderwaterEffect <= 0 || !streamInfoPtr)
+        return;
+
+    float effectStrength = ((float)mUnderwaterEffect / (float)ACCUMULATION_BUFFER_SIZE) * mVolumeMultiplier;
+
+    if (effectStrength < 0.0f)
+        effectStrength = 0.0f;
+    if (effectStrength > 1.00f)
+        effectStrength = 1.00f;
+
+    // Effects gets reduced or extended, keep the history and recalculate the accumulators
+    for (size_t i = 0; i < count; ++i) 
+    {
+        const size_t ch = i & 1;
+
+        const float prev = mChannelData[ch].mAccumulator;
+        const float cur  = (float)dst[i];
+        const float out  = prev * (1.0f - effectStrength) + cur * effectStrength;
+
+        mChannelData[ch].mAccumulator = out;
+        dst[i] = (Sint32)out;
+    }
+}
+static void ApplyMusicREALMuffle(Sint32 *dst, size_t count)
+{
+    if (mUnderwaterEffect <= 0 || !streamInfoPtr)
+        return;
+
+    float effectStrength = ((float)mUnderwaterEffect / (float)ACCUMULATION_BUFFER_SIZE) * mVolumeMultiplier;
+
+    if (effectStrength < 0.0f)
+        effectStrength = 0.0f;
+    if (effectStrength > 1.00f)
+        effectStrength = 1.00f;
+
+    // Effects gets reduced or extended, keep the history and recalculate the accumulators
+    for (size_t k = 0; k < count; ++k) 
+    {
+        const size_t ch = k & 1;
+
+        const float prev = mChannelData[ch].mAccumulator;
+        const float cur  = (float)dst[k];
+        const float out  = prev * (1.0f - effectStrength) + cur * effectStrength;
+
+
+        for (size_t i = 1; i <= (size_t)effectStrength; ++i)
+        {
+            size_t lookupIndex = (mChannelData[k].mIndexInHistory - i + ACCUMULATION_BUFFER_SIZE) % ACCUMULATION_BUFFER_SIZE;
+            mChannelData[ch].mAccumulator += mChannelData[ch].mHistoryBuffer[lookupIndex];
+        }
+
+        // mChannelData[ch].mAccumulator = out;
+        dst[k] = (Sint32)out;
+    }
+}
+static void ApplySFXMuffle(Sint32 *dst, size_t count)
 {
     if (mUnderwaterEffect <= 0 || !streamInfoPtr)
         return;

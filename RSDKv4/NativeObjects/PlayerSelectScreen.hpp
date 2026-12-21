@@ -27,9 +27,9 @@ struct NativeEntity_PlayerSelectScreen : NativeEntityBase {
     ushort textSonic[8];
     ushort textTails[24];
     ushort textKnux[16];
-    float sonicX, sonicY, sonicTextX;
-    float tailsX, tailsY, tailsTextX;
-    float knuxX,  knuxY,  knuxTextX;
+    float sonicX;
+    float tailsX;
+    float knuxX;
     int playerID;
     byte flag;
     int unused2;

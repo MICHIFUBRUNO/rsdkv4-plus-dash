@@ -346,6 +346,8 @@ enum RetroGameType {
 #if !RETRO_USE_ORIGINAL_CODE
 extern bool usingCWD;
 extern bool engineDebugMode;
+// extern bool nomorechecking;
+// extern bool gamealreadyopen;
 #endif
 
 // Utils
@@ -476,12 +478,11 @@ public:
 
     bool LoadGameConfig(const char *filepath);
 #if RETRO_USE_MOD_LOADER
-    bool StageXMLUseGlobalObjects(bool &loadGlobalScripts);
     void LoadXMLWindowText();
     void LoadXMLVariables();
-    void LoadXMLPalettes(bool stage = false);
-    void LoadXMLObjects(bool stage = false);
-    void LoadXMLSoundFX(bool stage = false);
+    void LoadXMLPalettes();
+    void LoadXMLObjects();
+    void LoadXMLSoundFX();
     void LoadXMLPlayers(TextMenu *menu);
     void LoadXMLStages(TextMenu *menu, int listNo);
 #endif
@@ -584,5 +585,4 @@ public:
 extern RetroEngine Engine;
 
 void UpdateCursorVisibility(const SDL_Event* event);
-void TakeScreenshot();
 #endif // !RETROENGINE_H

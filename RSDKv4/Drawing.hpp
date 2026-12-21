@@ -30,6 +30,10 @@
 
 enum FlipFlags { FLIP_NONE, FLIP_X, FLIP_Y, FLIP_XY };
 enum InkFlags { INK_NONE, INK_BLEND, INK_ALPHA, INK_ADD, INK_SUB };
+//3D drawing still uses these but I changed the names
+//apparently they can't have numbers in em though. so it says D instead of 3D
+//I've had a stressful day
+enum DrawFXFlags { D_SCALE, D_ROTATE, D_ROTOZOOM, D_INK, D_TINT, D_FLIP };
 
 struct DrawListEntry {
     int entityRefs[ENTITY_COUNT];
@@ -94,7 +98,6 @@ extern GLuint videoBuffer;
 #endif
 
 int InitRenderDevice();
-void UpdateScaleMode();
 void FlipScreen();
 void FlipScreenVideo();
 void RenderFromRetroBuffer();
@@ -132,7 +135,6 @@ void Draw3DSkyLayer(int layerID);
 
 // Shape Drawing
 void DrawRectangle(int XPos, int YPos, int width, int height, int R, int G, int B, int A);
-void DrawRectangleInk(int XPos, int YPos, int width, int height, int R, int G, int B, int A, int ink);
 void DrawClassicFadeOut(int XPos, int YPos, int width, int height, int R, int G, int B, int A);
 void DrawClassicFadeIn(int XPos, int YPos, int width, int height, int R, int G, int B, int A);
 void SetFadeHQ(int R, int G, int B, int A);

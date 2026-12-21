@@ -92,7 +92,6 @@ void InstructionsScreen_Main(void *objPtr)
 
                     if (keyDown[0].left) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->state       = INSTRUCTIONSCREEN_STATE_FLIP;
                         self->stateInput  = INSTRUCTIONSCREEN_STATEINPUT_CHECKPRESS;
                         self->touchedPrev = false;
@@ -102,7 +101,6 @@ void InstructionsScreen_Main(void *objPtr)
                     }
                     else if (keyDown[0].right) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->state       = INSTRUCTIONSCREEN_STATE_FLIP;
                         self->stateInput  = INSTRUCTIONSCREEN_STATEINPUT_CHECKPRESS;
                         self->touchedNext = false;
@@ -197,7 +195,6 @@ void InstructionsScreen_Main(void *objPtr)
 
                 if (self->touchedPrev) {
                     PlaySfxByName("Menu Move", false);
-                    PlaySfxByName("Menu Button", false);
                     self->state       = INSTRUCTIONSCREEN_STATE_FLIP;
                     self->stateInput  = INSTRUCTIONSCREEN_STATEINPUT_CHECKPRESS;
                     self->touchedPrev = false;
@@ -209,7 +206,6 @@ void InstructionsScreen_Main(void *objPtr)
 
                 if (self->touchedNext) {
                     PlaySfxByName("Menu Move", false);
-                    PlaySfxByName("Menu Button", false);
                     self->state       = INSTRUCTIONSCREEN_STATE_FLIP;
                     self->stateInput  = INSTRUCTIONSCREEN_STATEINPUT_CHECKPRESS;
                     self->touchedNext = false;
@@ -225,7 +221,6 @@ void InstructionsScreen_Main(void *objPtr)
                 if (self->selectionEnabled) {
                     if (self->lastTouchX - touchXF[0] > 16.0f) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->state            = INSTRUCTIONSCREEN_STATE_FLIP;
                         self->stateInput       = INSTRUCTIONSCREEN_STATEINPUT_CHECKPRESS;
                         self->flipRight        = false;
@@ -234,7 +229,6 @@ void InstructionsScreen_Main(void *objPtr)
                     }
                     else if (self->lastTouchX - touchXF[0] < -16.0f) {
                         PlaySfxByName("Menu Move", false);
-                        PlaySfxByName("Menu Button", false);
                         self->state            = INSTRUCTIONSCREEN_STATE_FLIP;
                         self->stateInput       = INSTRUCTIONSCREEN_STATEINPUT_CHECKPRESS;
                         self->flipRight        = true;

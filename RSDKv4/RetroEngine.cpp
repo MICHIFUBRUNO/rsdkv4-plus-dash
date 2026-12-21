@@ -1,11 +1,5 @@
 #include "RetroEngine.hpp"
 
-#if defined(_WIN32)
-#include <direct.h>
-#else
-#include <sys/stat.h>
-#endif
-
 #if !RETRO_USE_ORIGINAL_CODE
 bool usingCWD        = false;
 bool engineDebugMode = false;
@@ -18,6 +12,32 @@ bool engineDebugMode = false;
 float devMenuHoldTimer = 0.0f;
 
 RetroEngine Engine = RetroEngine();
+
+// Playtime stuff
+unsigned long long totalPlaytimeMs = 0; // accumulated ms across sessions
+void AddPlaytimeMilliseconds(unsigned int ms)
+{
+    totalPlaytimeMs += ms;
+}
+
+void GetTotalPlaytime(unsigned int *days, unsigned int *hours, unsigned int *minutes, unsigned int *seconds)
+{
+    constexpr unsigned long long SECONDS_PER_DAY = 86400ULL;    // 1 day = 86400 seconds
+    constexpr unsigned long long SECONDS_PER_HOUR = 3600ULL;    // 1 hour = 3600 seconds
+    constexpr unsigned long long SECONDS_PER_MINUTE = 60ULL;    // 1 minutes = 60 seconds
+
+    unsigned long long totalSeconds = totalPlaytimeMs / 1000ULL;
+    unsigned long long remaining = totalSeconds % SECONDS_PER_DAY;
+
+    if (days)
+        *days = (unsigned int)(totalSeconds / SECONDS_PER_DAY);
+    if (hours)
+        *hours = (unsigned int)(remaining / SECONDS_PER_HOUR);
+    if (minutes)
+        *minutes = (unsigned int)((remaining % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+    if (seconds)
+        *seconds = (unsigned int)(remaining % SECONDS_PER_MINUTE);
+}
 
 #if !RETRO_USE_ORIGINAL_CODE
 inline int GetLowerRate(int intendRate, int targetRate)
@@ -242,7 +262,7 @@ bool ProcessEvents()
                                 activeStageList--;
 
                                 if (activeStageList < 0) {
-                                    activeStageList = STAGELIST_MAX - 1;
+                                    activeStageList = 3;
                                 }
                                 stageListPosition = stageListCount[activeStageList] - 1;
                             }
@@ -267,7 +287,7 @@ bool ProcessEvents()
 
                                 stageListPosition = 0;
 
-                                if (activeStageList >= STAGELIST_MAX) {
+                                if (activeStageList >= 4) {
                                     activeStageList = 0;
                                 }
                             }
@@ -931,51 +951,6 @@ int GetXMLAttributeValueInt(const tinyxml2::XMLAttribute *attributePtr) { return
 bool GetXMLAttributeValueBool(const tinyxml2::XMLAttribute *attributePtr) { return attributePtr->BoolValue(); }
 const char *GetXMLAttributeValueString(const tinyxml2::XMLAttribute *attributePtr) { return attributePtr->Value(); }
 
-bool RetroEngine::StageXMLUseGlobalObjects(bool &loadGlobalScripts)
-{
-    FileInfo info;
-
-    bool hasAttribute = false;
-
-    // don't need extra logging here
-    bool engineDebugStore = engineDebugMode;
-
-    engineDebugMode = false;
-
-    for (int m = 0; m < (int)modList.size(); ++m) {
-        if (!modList[m].active)
-            continue;
-
-        SetActiveMod(m);
-        if (LoadStageFile("Stage.xml", stageListPosition, &info)) {
-            tinyxml2::XMLDocument *doc = new tinyxml2::XMLDocument;
-
-            char *xmlData = new char[info.fileSize + 1];
-            FileRead(xmlData, info.fileSize);
-            xmlData[info.fileSize] = 0;
-
-            doc->Parse(xmlData);
-            const tinyxml2::XMLElement *stageElement = doc->FirstChildElement("stage");
-
-            if (stageElement) {
-                const tinyxml2::XMLAttribute *valAttr = stageElement->FindAttribute("useGlobalObjects");
-                if (valAttr)
-                    loadGlobalScripts = valAttr->BoolValue();
-
-                hasAttribute = valAttr != NULL;
-            }
-
-            delete[] xmlData;
-            delete doc;
-
-            CloseFile();
-        }
-    }
-    SetActiveMod(-1);
-    engineDebugMode = engineDebugStore;
-    return hasAttribute;
-}
-
 void RetroEngine::LoadXMLWindowText()
 {
     FileInfo info;
@@ -1066,7 +1041,7 @@ void RetroEngine::LoadXMLVariables()
     }
     SetActiveMod(-1);
 }
-void RetroEngine::LoadXMLPalettes(bool stage)
+void RetroEngine::LoadXMLPalettes()
 {
     FileInfo info;
     for (int m = 0; m < (int)modList.size(); ++m) {
@@ -1074,7 +1049,7 @@ void RetroEngine::LoadXMLPalettes(bool stage)
             continue;
 
         SetActiveMod(m);
-        if (!stage ? LoadFile("Data/Game/Game.xml", &info) : LoadStageFile("Stage.xml", stageListPosition, &info)) {
+        if (LoadFile("Data/Game/Game.xml", &info)) {
             tinyxml2::XMLDocument *doc = new tinyxml2::XMLDocument;
 
             char *xmlData = new char[info.fileSize + 1];
@@ -1084,8 +1059,8 @@ void RetroEngine::LoadXMLPalettes(bool stage)
             bool success = doc->Parse(xmlData) == tinyxml2::XML_SUCCESS;
 
             if (success) {
-                const tinyxml2::XMLElement *mainElement    = FirstXMLChildElement(doc, nullptr, !stage ? "game" : "stage");
-                const tinyxml2::XMLElement *paletteElement = FirstXMLChildElement(doc, mainElement, "palette");
+                const tinyxml2::XMLElement *gameElement    = FirstXMLChildElement(doc, nullptr, "game");
+                const tinyxml2::XMLElement *paletteElement = FirstXMLChildElement(doc, gameElement, "palette");
                 if (paletteElement) {
                     for (const tinyxml2::XMLElement *clrElement = paletteElement->FirstChildElement("color"); clrElement;
                          clrElement                             = clrElement->NextSiblingElement("color")) {
@@ -1167,18 +1142,17 @@ void RetroEngine::LoadXMLPalettes(bool stage)
     }
     SetActiveMod(-1);
 }
-void RetroEngine::LoadXMLObjects(bool stage)
+void RetroEngine::LoadXMLObjects()
 {
     FileInfo info;
-    if (!stage)
-        modObjCount = 0;
+    modObjCount = 0;
 
     for (int m = 0; m < (int)modList.size(); ++m) {
         if (!modList[m].active)
             continue;
 
         SetActiveMod(m);
-        if (!stage ? LoadFile("Data/Game/Game.xml", &info) : LoadStageFile("Stage.xml", stageListPosition, &info)) {
+        if (LoadFile("Data/Game/Game.xml", &info)) {
             tinyxml2::XMLDocument *doc = new tinyxml2::XMLDocument;
 
             char *xmlData = new char[info.fileSize + 1];
@@ -1188,8 +1162,8 @@ void RetroEngine::LoadXMLObjects(bool stage)
             bool success = doc->Parse(xmlData) == tinyxml2::XML_SUCCESS;
 
             if (success) {
-                const tinyxml2::XMLElement *mainElement    = FirstXMLChildElement(doc, nullptr, !stage ? "game" : "stage");
-                const tinyxml2::XMLElement *objectsElement = FirstXMLChildElement(doc, mainElement, "objects");
+                const tinyxml2::XMLElement *gameElement    = FirstXMLChildElement(doc, nullptr, "game");
+                const tinyxml2::XMLElement *objectsElement = FirstXMLChildElement(doc, gameElement, "objects");
                 if (objectsElement) {
                     const tinyxml2::XMLElement *objElement = FirstXMLChildElement(doc, objectsElement, "object");
                     if (objElement) {
@@ -1210,7 +1184,7 @@ void RetroEngine::LoadXMLObjects(bool stage)
                             // if it is, it'll cause issues!!!!
                             const tinyxml2::XMLAttribute *loadAttr = FindXMLAttribute(objElement, "forceLoad");
                             int objForceLoad                       = false;
-                            if (!stage && loadAttr)
+                            if (loadAttr)
                                 objForceLoad = GetXMLAttributeValueBool(loadAttr);
 
                             flags |= (objForceLoad & 1);
@@ -1224,9 +1198,6 @@ void RetroEngine::LoadXMLObjects(bool stage)
                     }
                 }
             }
-            else if (stage) {
-                PrintLog("Failed to parse stage.xml File!");
-            }
             else {
                 PrintLog("Failed to parse game.xml File!");
             }
@@ -1238,10 +1209,8 @@ void RetroEngine::LoadXMLObjects(bool stage)
         }
     }
     SetActiveMod(-1);
-    if (!stage)
-        modObjCountStore = modObjCount;
 }
-void RetroEngine::LoadXMLSoundFX(bool stage)
+void RetroEngine::LoadXMLSoundFX()
 {
     FileInfo info;
     FileInfo infoStore;
@@ -1250,7 +1219,7 @@ void RetroEngine::LoadXMLSoundFX(bool stage)
             continue;
 
         SetActiveMod(m);
-        if (!stage ? LoadFile("Data/Game/Game.xml", &info) : LoadStageFile("Stage.xml", stageListPosition, &info)) {
+        if (LoadFile("Data/Game/Game.xml", &info)) {
             tinyxml2::XMLDocument *doc = new tinyxml2::XMLDocument;
 
             char *xmlData = new char[info.fileSize + 1];
@@ -1260,8 +1229,8 @@ void RetroEngine::LoadXMLSoundFX(bool stage)
             bool success = doc->Parse(xmlData) == tinyxml2::XML_SUCCESS;
 
             if (success) {
-                const tinyxml2::XMLElement *mainElement   = FirstXMLChildElement(doc, nullptr, !stage ? "game" : "stage");
-                const tinyxml2::XMLElement *soundsElement = FirstXMLChildElement(doc, mainElement, "sounds");
+                const tinyxml2::XMLElement *gameElement   = FirstXMLChildElement(doc, nullptr, "game");
+                const tinyxml2::XMLElement *soundsElement = FirstXMLChildElement(doc, gameElement, "sounds");
                 if (soundsElement) {
                     const tinyxml2::XMLElement *sfxElement = FirstXMLChildElement(doc, soundsElement, "soundfx");
                     if (sfxElement) {
@@ -1276,29 +1245,17 @@ void RetroEngine::LoadXMLSoundFX(bool stage)
                             if (valAttr)
                                 sfxPath = GetXMLAttributeValueString(valAttr);
 
-                            if (!stage) {
-                                SetSfxName(sfxName, globalSFXCount);
-                                GetFileInfo(&infoStore);
-                                CloseFile();
-                                LoadSfx((char *)sfxPath, globalSFXCount);
-                                SetFileInfo(&infoStore);
-                                globalSFXCount++;
-                            }
-                            else {
-                                SetSfxName(sfxName, globalSFXCount + stageSFXCount);
-                                GetFileInfo(&infoStore);
-                                CloseFile();
-                                LoadSfx((char *)sfxPath, globalSFXCount + stageSFXCount);
-                                SetFileInfo(&infoStore);
-                                stageSFXCount++;
-                            }
+                            SetSfxName(sfxName, globalSFXCount);
+
+                            GetFileInfo(&infoStore);
+                            CloseFile();
+                            LoadSfx((char *)sfxPath, globalSFXCount);
+                            SetFileInfo(&infoStore);
+                            globalSFXCount++;
 
                         } while ((sfxElement = NextXMLSiblingElement(doc, sfxElement, "soundfx")));
                     }
                 }
-            }
-            else if (stage) {
-                PrintLog("Failed to parse stage.xml File!");
             }
             else {
                 PrintLog("Failed to parse game.xml File!");
@@ -1665,11 +1622,11 @@ bool RetroEngine::LoadGameConfig(const char *filePath)
     AddNativeFunction("GetModDescription", GetModDescription);
     AddNativeFunction("GetModAuthor", GetModAuthor);
     AddNativeFunction("GetModVersion", GetModVersion);
-    AddNativeFunction("GetModID", GetModID);
     AddNativeFunction("GetModActive", GetModActive);
     AddNativeFunction("SetModActive", SetModActive);
     AddNativeFunction("MoveMod", MoveMod);
     AddNativeFunction("RefreshEngine", RefreshEngine); // Reload engine after changing mod status
+    AddNativeFunction("GetModID", GetModID);
     AddNativeFunction("GetModAuthorURL", GetModAuthorURL);
     AddNativeFunction("CompareModPriority", CompareModPriority);
 #endif
@@ -1700,34 +1657,8 @@ bool RetroEngine::LoadGameConfig(const char *filePath)
     return loaded;
 }
 
-// Playtime
-unsigned long long totalPlaytimeMs = 0;
-void AddPlaytimeMilliseconds(unsigned int ms)
-{
-    totalPlaytimeMs += ms;
-}
-
-void GetTotalPlaytime(unsigned int *days, unsigned int *hours, unsigned int *minutes, unsigned int *seconds)
-{
-    constexpr unsigned long long SECONDS_PER_DAY = 86400ULL;    // 1 day = 86400 seconds
-    constexpr unsigned long long SECONDS_PER_HOUR = 3600ULL;    // 1 hour = 3600 seconds
-    constexpr unsigned long long SECONDS_PER_MINUTE = 60ULL;    // 1 minutes = 60 seconds
-
-    unsigned long long totalSeconds = totalPlaytimeMs / 1000ULL;
-    unsigned long long remaining = totalSeconds % SECONDS_PER_DAY;
-
-    if (days)
-        *days = (unsigned int)(totalSeconds / SECONDS_PER_DAY);
-    if (hours)
-        *hours = (unsigned int)(remaining / SECONDS_PER_HOUR);
-    if (minutes)
-        *minutes = (unsigned int)((remaining % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
-    if (seconds)
-        *seconds = (unsigned int)(remaining % SECONDS_PER_MINUTE);
-}
-
-// Cursor
 static bool cursorHiddenByInput = false;
+
 void UpdateCursorVisibility(const SDL_Event* event)
 {
     // For Five Nights at Team Forever, always hide the cursor
@@ -1754,67 +1685,4 @@ void UpdateCursorVisibility(const SDL_Event* event)
     if (cursorHiddenByInput) {
         SDL_ShowCursor(SDL_DISABLE);
     }
-}
-
-// Screenshots
-void TakeScreenshot()
-{
-// TO-DO: OpenGL version and potentially debugging in the log
-    // Set-up the "Screenshots" folder
-    char directory[512];
-    size_t basePathLength = strlen(gamePath);
-    const char *separator = basePathLength && gamePath[basePathLength - 1] != '/' && gamePath[basePathLength - 1] != '\\' ? "/" : "";
-    snprintf(directory, sizeof(directory), "%s%sScreenshots", gamePath, separator);
-
-#if defined(_WIN32)
-    int dirResult = _mkdir(directory);
-#else
-    int dirResult = mkdir(directory, 0777);
-#endif
-
-    // Find the first available screenshot ID (from 1 to 99999)
-    int screenshotID = 0;
-    char filename[560];
-    for (int id = 1; id <= 99999; ++id) {
-        snprintf(filename, sizeof(filename), "%s/Screenshot_%05d.bmp", directory, id);
-
-        FILE *existingFile = fopen(filename, "rb");
-        if (!existingFile) {
-            screenshotID = id;
-            break;
-        }
-        fclose(existingFile);
-    }
-
-    if (!screenshotID)
-        return;
-
-#if RETRO_USING_SDL2
-    // Read the renderer
-    if (Engine.frameBuffer) {
-        SDL_Surface *screenshot = SDL_CreateRGBSurface(0, SCREEN_XSIZE, SCREEN_YSIZE, 32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000);
-
-        if (screenshot) {
-            uint *pixels = (uint *)screenshot->pixels;
-            int pixelPitch = screenshot->pitch / sizeof(uint);
-
-            for (int y = 0; y < SCREEN_YSIZE; ++y) {
-                for (int x = 0; x < SCREEN_XSIZE; ++x) {
-                    ushort pixel = Engine.frameBuffer[x + y * GFX_LINESIZE];
-
-                    byte r = (pixel >> 11) & 0x1F;
-                    byte g = (pixel >> 5) & 0x3F;
-                    byte b = pixel & 0x1F;
-
-                    pixels[x + y * pixelPitch] = 0xFF000000 | (uint(r << 3) << 16) | (uint(g << 2) << 8) | uint(b << 3);
-                }
-            }
-
-            // Take the screenshot!
-            SDL_SaveBMP(screenshot, filename);
-
-            SDL_FreeSurface(screenshot);
-        }
-    }
-#endif
 }

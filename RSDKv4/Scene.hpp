@@ -94,6 +94,7 @@ enum CameraStyles {
     CAMERASTYLE_EXTENDED_OFFSET_R,
     CAMERASTYLE_HLOCKED,
 	CAMERASTYLE_EXT_AIR,
+    CAMERASTYLE_CUSTOM,
 };
 
 struct SceneInfo {
@@ -253,7 +254,7 @@ void InitStartingStage(int list, int stage, int player);
 void ProcessStage();
 
 void ProcessParallaxAutoScroll();
-
+void DoNothing(int xpos, int ypos);
 void ResetBackgroundSettings();
 inline void ResetCurrentStageFolder() { strcpy(currentStageFolder, ""); }
 inline bool CheckCurrentStageFolder(int stage)
