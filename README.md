@@ -6,7 +6,9 @@ This project is a fork of RSDKv4, which was used to develop the mobile remakes o
 
 Dash el Gato's additions / changes:
 SetWindowName() - Sets the window's name (duh)
+
 Audio """""""Muffling""""""" (it's just more quiet sound) covers all type of sound (including SFX)
+
 Changed the Decomp icon to be Max themed (because it's Max's mod executables engine edits DUH)
 
 # **LIST OF THE NEW FEATURES & CHANGES (A MORE DETAILED CHANGELOG WILL BE PROVIDED SOON)**
